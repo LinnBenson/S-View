@@ -29,12 +29,29 @@ class RuntimeApiBridge(context: Context, project: Project, repository: io.todu.s
     private val code = ScriptCodeApiBridge(repository, project.id)
     private val textTools = ScriptTextApiBridge()
     private val logs = ScriptLogApiBridge(context, project.id)
+    private val audio = lazy { FileAudioBridge(applicationContext,
+        io.todu.sview.runtime.storage.StoragePaths(repository.root(project.id), repository::deviceStorageRoot)) }
+    private var audioClosed = false
+
+    @Synchronized private fun audioPlayer(): FileAudioBridge {
+        check(!audioClosed) { "窗口已关闭" }
+        return audio.value
+    }
+
+    @Synchronized private fun closeAudio() {
+        audioClosed = true
+        if (audio.isInitialized()) audio.value.close()
+    }
+
     private val system = SystemApiBridge(context, project, foreground)
     private val preview = io.todu.sview.runtime.preview.ImagePreviewController(context, project.id, foreground)
     private val deviceLinks = DeviceLinkApiBridge(context, project.id, foreground, preview::open)
     private val interaction = InteractionApiBridge(resize, dismiss, location, removeClose, margin, cornerRadius, preview::open, backgroundWindow, exitApplication)
 
     fun invoke(request: JSONObject): JSONObject = when {
+        request.optString("method").startsWith("storage.play") -> try {
+            audioPlayer().invoke(request)
+        } catch (error: Exception) { ApiErrors.failure(error) }
         request.optString("method") == "script.code" -> code.invoke(request)
         request.optString("method") == "script.isWatch" -> deviceType()
         request.optString("method").startsWith("network.scanPorts") -> portScans.invoke(request)
@@ -66,6 +83,7 @@ class RuntimeApiBridge(context: Context, project: Project, repository: io.todu.s
     fun pause() = nfc.stop("background")
     fun background() { preview.dismiss(); system.background() }
     override fun close() {
+        cleanupResource("文件播放") { closeAudio() }
         cleanupResource("自定义服务器") { customServers.close() }
         cleanupResource("局域网服务") { localServers.close() }
         cleanupResource("端口扫描") { portScans.close() }

@@ -223,6 +223,20 @@ class ProjectRepository(private val context: Context) {
         refreshRuntime(id, path)
     }
 
+    /** 只在原目录内改名，避免覆盖项目资源或遮住同名的全局模板。 */
+    fun renameResource(id: String, entry: ResourceFile, name: String) {
+        require(!entry.global && entry.path !in setOf("index.html", "main.js")) { "此资源不能重命名" }
+        require(name.isNotBlank() && name !in setOf(".", "..") && name.none { it == '/' || it == '\\' || it.isISOControl() }) { "请输入有效的名称" }
+        val base = root(id)
+        val source = scoped(base, entry.path)
+        require(source.exists() && source != base.canonicalFile) { "资源不存在" }
+        if (source.name == name) return
+        val path = entry.path.removeSuffix(entry.path.substringAfterLast('/')) + name
+        require(path !in ReferenceCatalog.systemTemplateNames && path != "main.js") { "此名称由系统使用" }
+        require(!resolve(id, path).exists()) { "已有同名文件或目录" }
+        java.nio.file.Files.move(source.toPath(), scoped(base, path).toPath())
+    }
+
     /** 系统模板的删除保护放在存储层，项目自己的同名文件仍可删除。 */
     fun delete(id: String?, entry: ResourceFile) {
         require(!entry.global) { "请在设置中管理全局模板" }

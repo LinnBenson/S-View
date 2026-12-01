@@ -127,7 +127,7 @@ internal class BackgroundWindow(
         val open = if (activity == null) PendingIntent.getService(context, notificationId, command("restore"), flags)
         else PendingIntent.getActivity(activity, notificationId, restoreIntent(activity), flags)
         val stop = PendingIntent.getService(context, notificationId, command("stop"), flags)
-        return Notification.Builder(context, CHANNEL).setSmallIcon(io.todu.sview.R.drawable.lucide_server_crash)
+        return Notification.Builder(context, CHANNEL).setSmallIcon(io.todu.sview.R.drawable.lucide_file_terminal)
             .setContentTitle(name).setContentText("正在后台运行").setContentIntent(open)
             .setOngoing(true).setOnlyAlertOnce(true).setForegroundServiceBehaviorIfSupported()
             .addAction(Notification.Action.Builder(null, "停止", stop).build()).apply {

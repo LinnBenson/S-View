@@ -62,6 +62,8 @@ document.querySelector('#count').addEventListener('click', (event) => {
 
 「设置 → 模板文件」用于管理全局模板。内置入口、公共样式和公共脚本，以及 jQuery、Lucide、Alpine.js 库，可供项目引用。系统模板默认折叠在列表顶部，展开后可逐个编辑或还原；点击分组右侧的还原按钮并确认，可恢复全部系统模板，自建模板不受影响。系统模板不能删除，更新应用不会覆盖已有模板修改。Alpine.js 可在项目的「引用 → 快速添加」中选择，默认延后加载（defer），无需联网。
 
+项目的「引用项」支持设备上的 JavaScript 和 CSS，例如 `device:/Download/lib.js`。请先在设置中允许设备存储访问。运行时读取本机文件；同步到手表后，手表上也需要有对应文件。模块相对导入的设备脚本也要加入引用项。
+
 入口模板中的两个占位符用于插入项目配置：
 
 ```html
@@ -70,6 +72,10 @@ document.querySelector('#count').addEventListener('click', (event) => {
 ```
 
 变量占位符应放在引用项之前。自行编写入口时，如果移除对应占位符，该部分内容就不会自动插入。
+
+脚本可用 `await sview.storage.play('/sounds/done.mp3')` 播放项目音频，也可传入 `device:/Music/bell.mp3` 播放已授权的设备文件。需要循环时传入 `{ loop: true }`，保存返回的句柄即可暂停、恢复或停止播放。窗口关闭时自动停止。
+
+用外部应用查看文件时，可调用 `await sview.system.open('/docs/说明.pdf')`，也支持 `device:/Movies/demo.mp4` 等设备文件。APK 同样使用 `open()`，由系统安装器确认。
 
 项目全局变量支持文本、数字、布尔值、数组和对象；数组与对象使用 JSON 编辑。这些变量属于项目配置，与浏览器的 `localStorage`、应用共享数据库是不同的数据。
 

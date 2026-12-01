@@ -12,6 +12,11 @@ class SystemApiBridge(uiContext: Context, private val project: Project, private 
     private val context = uiContext.applicationContext
     private val main = MainThreadCalls()
     private val device = SystemDeviceActions(this.context)
+    private val filePaths by lazy {
+        io.todu.sview.runtime.storage.StoragePaths(io.todu.sview.data.ProjectRepository(context).root(project.id)) {
+            io.todu.sview.storage.DeviceStorage.root(context)
+        }
+    }
     private val installer = SystemPackageInstaller(this.context, project.id)
     private val navigation = SystemNavigation(uiContext)
     private val info = SystemInfoReader(this.context)
@@ -31,7 +36,7 @@ class SystemApiBridge(uiContext: Context, private val project: Project, private 
                 health.read()
             }
             is SystemApiRequest.Location -> location.read(request.timeout)
-            is SystemApiRequest.Install -> install(request.path)
+            is SystemApiRequest.OpenFile -> openFile(request.path)
             is SystemApiRequest.ScanWifi -> wifiScan.read(request.timeout)
             is SystemApiRequest.ScanBluetooth -> bluetoothScan.read(request.timeout)
             else -> main.invoke { execute(request) }
@@ -39,6 +44,23 @@ class SystemApiBridge(uiContext: Context, private val project: Project, private 
         JSONObject().put("ok", true).put("value", result)
     } catch (error: Exception) {
         ApiErrors.failure(error)
+    }
+
+    /** 普通文件直接共享原文件，APK 复用独立副本和安装权限检查。 */
+    private fun openFile(path: String): Any {
+        require(!Regex("^[A-Za-z][A-Za-z0-9+.-]*:").containsMatchIn(path) || path.startsWith("device:/")) {
+            "请输入项目路径或 device:/ 路径"
+        }
+        require(!path.endsWith('/')) { "路径必须包含文件名" }
+        if (path.endsWith(".apk", ignoreCase = true)) return install(path)
+        val file = filePaths.resolve(path).file
+        require(file.isFile && file.canRead()) { "文件不存在或无法读取" }
+        val type = io.todu.sview.storage.DeviceResourceMime.type(file)
+        return main.invoke {
+            if (!foreground()) throw ApiException("NOT_FOREGROUND", "请在运行窗口前台打开文件")
+            SystemFileViewer.open(context, file, type)
+            JSONObject.NULL
+        }
     }
 
     /** 安装包复制不占用主线程，跳转前再次确认窗口仍在前台。 */
@@ -87,7 +109,7 @@ class SystemApiBridge(uiContext: Context, private val project: Project, private 
             SystemApiRequest.HealthInfo -> error("健康数据必须异步读取")
             SystemApiRequest.BatteryInfo -> states.battery()
             is SystemApiRequest.ScanWifi, is SystemApiRequest.ScanBluetooth -> error("扫描必须异步执行")
-            is SystemApiRequest.Install -> error("安装包准备必须异步执行")
+            is SystemApiRequest.OpenFile -> error("文件应在工作线程准备")
             is SystemApiRequest.Location -> error("定位必须异步执行")
         }
     }

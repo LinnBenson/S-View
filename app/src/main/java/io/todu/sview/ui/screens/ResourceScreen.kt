@@ -23,6 +23,7 @@ fun ResourceScreen(model: WorkspaceModel, onOpen: (ResourceFile) -> Unit, onImpo
     val templates = model.projectId == null
     var createFolder by remember { mutableStateOf<Boolean?>(null) }
     var name by remember { mutableStateOf("") }
+    var renaming by remember(model.projectId, model.directory) { mutableStateOf<ResourceFile?>(null) }
     var remove by remember { mutableStateOf<ResourceFile?>(null) }
     var restore by remember { mutableStateOf<ResourceFile?>(null) }
     var restoreAll by remember { mutableStateOf(false) }
@@ -85,12 +86,19 @@ fun ResourceScreen(model: WorkspaceModel, onOpen: (ResourceFile) -> Unit, onImpo
                     }
                     if (templates && !entry.directory && entry.path in ReferenceCatalog.systemTemplateNames) {
                         IconAction("undo-2", "还原 ${entry.path}", { restore = entry }, enabled = !model.restoringTemplate)
-                    } else if (!compact) {
+                    } else if (!compact || (!templates && !entry.global && entry.path != "index.html")) {
                         var menu by remember { mutableStateOf(false) }
                         Box {
                             IconAction("ellipsis", "${entry.path}菜单", { menu = true })
                             ActionMenu(menu, { menu = false }) {
                                 if (!entry.directory) ActionMenuItem(if (entry.global) "覆盖为项目文件" else "编辑", "pencil", { menu = false; onOpen(entry) })
+                                if (!templates && !entry.global && entry.path != "index.html") {
+                                    ActionMenuItem("重命名", "pencil", {
+                                        menu = false
+                                        name = entry.path.substringAfterLast('/')
+                                        renaming = entry
+                                    })
+                                }
                                 if (!entry.global) ActionMenuItem("删除", "trash", { menu = false; remove = entry }, destructive = true)
                             }
                         }
@@ -104,6 +112,17 @@ fun ResourceScreen(model: WorkspaceModel, onOpen: (ResourceFile) -> Unit, onImpo
         text = { AppTextField(name, { name = it }, label = { Text("名称") }, singleLine = true) },
         confirmButton = { DialogAction("创建", { if (name.isNotBlank()) { model.createFile(name.trim(), folder); createFolder = null } }, primary = true) },
         dismissButton = { DialogAction("取消", { createFolder = null }) }) }
+    renaming?.let { entry ->
+        AppDialog(onDismissRequest = { renaming = null }, title = { Text("重命名") },
+            text = { AppTextField(name, { name = it }, label = { Text("新名称") }, singleLine = true) },
+            confirmButton = { DialogAction("确定", {
+                if (name.isNotBlank()) {
+                    model.renameResource(entry, name.trim())
+                    renaming = null
+                }
+            }, primary = true) },
+            dismissButton = { DialogAction("取消", { renaming = null }) })
+    }
     remove?.let { entry -> AppDialog(onDismissRequest = { remove = null }, title = { Text("删除 ${entry.path.substringAfterLast('/')}？") },
         confirmButton = { DialogAction("删除", { model.deleteFile(entry); remove = null }) },
         dismissButton = { DialogAction("取消", { remove = null }) }) }

@@ -114,7 +114,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     private fun notification(name: String): Notification {
         val close = PendingIntent.getService(this, 0, Intent(this, OverlayService::class.java).setAction("close"), PendingIntent.FLAG_IMMUTABLE)
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, "floating_runtime").setSmallIcon(R.drawable.lucide_server_crash)
+        return Notification.Builder(this, "floating_runtime").setSmallIcon(R.drawable.lucide_file_terminal)
             .setContentTitle(name).setContentText("项目正在悬浮窗口中运行").setContentIntent(open)
             .setOngoing(true).addAction(Notification.Action.Builder(null, "关闭", close).build()).build()
     }

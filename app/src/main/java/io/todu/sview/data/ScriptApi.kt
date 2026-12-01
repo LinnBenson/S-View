@@ -39,7 +39,7 @@ object ScriptApi {
                 },
                 notify(title, message) { return call('system.notify', { title, message }); },
                 vibrate(duration = 50) { return call('system.vibrate', { duration }); },
-                async install(path) { await call('system.install', { path }); },
+                async open(path) { await call('system.open', { path }); },
                 async openApp(packageName) { await call('system.openApp', { packageName }); },
                 async openLink(url) { await call('system.openLink', { url }); },
                 readClipboard() { return call('system.readClipboard', {}); },
@@ -63,7 +63,22 @@ object ScriptApi {
                 chatServer: options => startLocalServer('chatServer', options),
                 uploadServer: options => startLocalServer('uploadServer', options),
                 hotspot: options => startLocalServer('hotspot', options)
-            }, storage: {},
+            },
+            storage: {
+                async play(path, options = {}) {
+                    if (typeof path !== 'string' || !path.trim()) throw invalidArgument('请输入音频文件路径');
+                    if (!options || typeof options !== 'object' || Array.isArray(options)) throw invalidArgument('播放选项应为对象');
+                    const { loop = false, volume = 1 } = options;
+                    if (typeof loop !== 'boolean' || !Number.isFinite(volume) || volume < 0 || volume > 1)
+                        throw invalidArgument('请检查循环和音量设置');
+                    const id = await call('storage.play', { path, loop, volume });
+                    return Object.freeze({
+                        async pause() { await call('storage.play.pause', { id }); },
+                        async resume() { await call('storage.play.resume', { id }); },
+                        async stop() { await call('storage.play.stop', { id }); }
+                    });
+                }
+            },
             interaction: {
                 monitor,
                 background(enabled, dynamic = false) { return call('interaction.background', { enabled, dynamic }); },

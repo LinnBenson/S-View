@@ -3,21 +3,18 @@ package io.todu.sview.ui.screens
 /** 设备能力的参数和示例与原生接口保持一致。 */
 internal val deviceInterfaceHelp = listOf(
     InterfaceHelpEntry(
-        name = "sview.system.install",
-        brief = "打开 APK 安装界面",
-        summary = "将指定 APK 交给 Android 系统安装器，由用户确认安装。普通路径相对于当前项目资源目录，device:/ 路径相对于设备主共享存储。",
-        parameters = listOf(InterfaceParameter("path", "string", true, "APK 文件路径，最长 4096 个字符。例如 packages/app.apk 或 device:/Download/app.apk。必须包含文件名；不支持目录、URL、APKS/XAPK 或多个拆分包。")),
-        resultType = "Promise<void>",
-        result = "无返回数据，仅表示系统安装界面已打开，不表示安装成功。用户取消、签名冲突、版本不兼容等结果由系统安装界面提示。",
-        failure = "路径无效、文件缺失或非 APK、权限未允许、空间不足、窗口不在前台或设备没有安装器时 Promise 拒绝。",
-        example = """try {
-    await sview.system.install('packages/app.apk');
-    // 设备存储中的安装包也可使用：
-    // await sview.system.install('device:/Download/app.apk');
-} catch (error) {
-    console.error(error.message);
-}""",
-        note = "先在设置 → 权限中允许安装应用；device:/ 路径还需要设备存储权限。准备期间退出前台会取消。源文件不会被修改或删除；安装器读取独立临时副本，副本在后续安装时清理超过一天的文件。APK 的有效性、兼容性和最终安装结果以系统判断为准。"
+        name = "sview.system.open",
+        brief = "用系统应用打开文件",
+        summary = "按文件类型打开默认应用，有多个处理应用且未设置默认项时由系统让用户选择。APK 交给安装器确认。",
+        parameters = listOf(InterfaceParameter("path", "string", true, "项目文件路径或 device:/ 设备文件路径，最长 4096 个字符。")),
+        resultType = "Promise<void>", result = "系统已调起接收应用。APK 的安装结果由安装器显示。",
+        failure = "文件无法读取、窗口未在前台、缺少权限或设备没有接收应用时 Promise 拒绝。",
+        example = """await sview.system.open('/docs/说明.pdf');
+// 打开设备上的视频
+await sview.system.open('device:/Movies/demo.mp4');
+// 进入安装确认界面
+await sview.system.open('device:/Download/app.apk');""",
+        note = "仅临时授予接收应用读取该文件的权限。设备路径需要设备存储授权；APK 还需要允许安装应用。安装器读取独立临时副本。"
     ),
     InterfaceHelpEntry(
         name = "sview.system.vibrate",

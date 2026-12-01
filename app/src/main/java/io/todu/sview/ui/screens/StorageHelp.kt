@@ -34,6 +34,13 @@ await sview.storage.copy('images/photo.jpg', 'device:/Download/photo.jpg', {
         note = "完整复制到临时位置后再提交。失败清理临时内容，已自动创建的空父目录可能保留；不保证复制期间被其他应用修改的来源文件是一致快照。",
         category = "文件"
     ),
+    storageEntry("play", "播放音频文件", "每个运行窗口同时播放一段本地音频。开始播放后返回句柄，关闭窗口时释放播放器。",
+        "Promise<Object>", "句柄提供异步 pause()、resume() 和 stop()。暂停保留进度；重复停止有效。旧句柄不会控制新的音频。",
+        """await sview.storage.play('/sounds/done.mp3');
+const audio = await sview.storage.play('device:/Music/bell.mp3', { loop: true, volume: 0.5 });
+// 需要时分别调用 audio.pause()、audio.resume() 或 audio.stop()。""",
+        listOf(InterfaceParameter("options", "object", false, "loop 控制循环，默认 false；volume 为 0 到 1 的数字，默认 1，仅调整本段音频。")),
+        "支持的格式由设备解码器决定。失去音频焦点会暂停，可用句柄恢复。文件无法读取、格式不支持或无法取得音频焦点时，播放请求被拒绝。"),
     storageEntry("hasDirectory", "检查目录是否存在", "判断指定路径是否为已存在的目录，不创建或修改内容。", "Promise<boolean>",
         "目录存在返回 true；不存在或实际为文件返回 false。权限不足及非法路径仍会拒绝，不会当作不存在。",
         """const exists = await sview.storage.hasDirectory('cache');

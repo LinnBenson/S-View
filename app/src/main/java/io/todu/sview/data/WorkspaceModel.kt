@@ -453,6 +453,14 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         task { io { repository.create(id, listOf(dir, name).filter(String::isNotEmpty).joinToString("/"), folder) }; refresh() }
     }
 
+    fun renameResource(entry: ResourceFile, name: String) {
+        val id = projectId ?: return
+        task {
+            io { repository.renameResource(id, entry, name) }
+            if (projectId == id) refresh()
+        }
+    }
+
     fun deleteFile(entry: ResourceFile) {
         val id = projectId
         task { io { repository.delete(id, entry) }; refresh() }

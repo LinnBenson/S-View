@@ -25,6 +25,9 @@ class ProjectServer(private val repository: ProjectRepository, private val proje
     private val onApiSent: (JSONObject, JSONObject) -> Unit = { _, _ -> },
     port: Int = 0, private val share: io.todu.sview.share.SharedPayload? = null,
     private val onServerRequest: ((Socket, BufferedInputStream, String, Int, () -> Unit) -> Unit)? = null) : Closeable {
+    private val deviceReferences by lazy {
+        project.references.mapNotNull { ref -> ref.deviceUrl()?.let { it to ref } }.toMap()
+    }
     private val logLock = Any()
     private val token = UUID.randomUUID().toString()
     private val server = ServerSocket().apply {
@@ -81,8 +84,14 @@ class ProjectServer(private val repository: ProjectRepository, private val proje
                 io.todu.sview.share.ShareResources.serve(socket, target, request[0], headers, share)
                 return false
             }
+            if (target.startsWith(io.todu.sview.data.HeadReference.DEVICE_PREFIX)) {
+                val reference = deviceReferences[target.substringBefore('?')]
+                if (reference == null) respond(socket, 404, "text/plain", byteArrayOf())
+                else DeviceResourceResponse.serveReference(repository, project.id, socket, reference, request[0], headers)
+                return false
+            }
             if (target.substringBefore('?') == "/__sview_device") {
-                DeviceImageResource.serve(repository, project.id, socket, target, request[0], headers)
+                DeviceResourceResponse.serve(repository, project.id, socket, target, request[0], headers)
                 return false
             }
             if (target.startsWith("/__sview_network/") || target.startsWith("/__sview_storage/") || target.startsWith("/__sview_server/")) {
@@ -224,7 +233,7 @@ class ProjectServer(private val repository: ProjectRepository, private val proje
     private fun apiExecutor(method: String): ThreadPoolExecutor = when (method) {
         "interaction.close", "interaction.closeThis", "network.hotspot.close", "network.localServer.close", "network.server.close",
         "system.nfc.close", "system.cancelVibration", "network.scanPorts.close" -> controlWorkers
-        "system.getLocation", "system.scanWifi", "system.scanBluetooth", "system.getHealthInfo", "system.install",
+        "system.getLocation", "system.scanWifi", "system.scanBluetooth", "system.getHealthInfo", "system.open",
         "network.scanPorts.next", "network.hotspot", "interaction.preview", "resource.openDevice", "script.log" -> slowApiWorkers
         else -> apiWorkers
     }
