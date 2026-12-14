@@ -157,7 +157,7 @@ internal fun DateTimeContent(request: WebPromptRequest, prompt: DateTimePrompt) 
         }
         if (showTime && precise) item {
             AppTextField(fraction, { next -> if (next.length <= 9 && next.all { it in '0'..'9' }) fraction = next },
-                label = { Text("小数秒（0.…）") }, singleLine = true,
+                modifier = promptInputModifier(), label = { Text("小数秒（0.…）") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 containerColor = MaterialTheme.colorScheme.surfaceVariant, textColor = MaterialTheme.colorScheme.onSurface,
                 outlineColor = MaterialTheme.colorScheme.surfaceVariant)

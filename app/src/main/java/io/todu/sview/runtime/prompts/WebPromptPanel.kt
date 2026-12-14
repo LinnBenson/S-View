@@ -1,6 +1,12 @@
 package io.todu.sview.runtime.prompts
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import io.todu.sview.runtime.overlay.LocalRuntimeOverlay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -117,6 +123,25 @@ private fun PhonePromptPanel(title: String, cancel: () -> Unit, confirm: () -> U
                     }
                 } else Spacer(Modifier.height(12.dp))
             }
+        }
+    }
+}
+
+/** 原生提示框不经过 Gecko 的输入代理，收起键盘后再次点同一输入框也需要取回焦点。 */
+@Composable
+internal fun promptInputModifier(): Modifier {
+    val input = LocalRuntimeOverlay.current?.input ?: return Modifier
+    val keyboard = LocalSoftwareKeyboardController.current
+    val editor = remember { Any() }
+    var focused by remember { mutableStateOf(false) }
+    DisposableEffect(input, editor) { onDispose { input.release(editor) } }
+    return Modifier.onFocusChanged {
+        focused = it.hasFocus
+        if (focused) input.request(editor) { keyboard?.show() } else input.release(editor)
+    }.pointerInput(input, keyboard) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            if (focused) input.request(editor) { keyboard?.show() }
         }
     }
 }

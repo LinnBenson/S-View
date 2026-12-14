@@ -19,8 +19,26 @@ internal val LocalRuntimeOverlay = staticCompositionLocalOf<OverlayWindow?> { nu
 internal class OverlayWindow(private val context: Context, private val manager: WindowManager, val view: ComposeView) {
     private var backdrop: View? = null
     private var attached = false
+    private var focusable = false
+    val input = OverlayInputFocus(view, ::setInputFocus)
     private var previous: List<Any>? = null
     private var relayout: (() -> Unit)? = null
+
+    /** 只更新焦点标志；后续尺寸或位置变化也要保留当前输入状态。 */
+    private fun setInputFocus(enabled: Boolean) {
+        if (focusable == enabled) return
+        focusable = enabled
+        if (!attached || !view.isAttachedToWindow) return
+        val params = view.layoutParams as WindowManager.LayoutParams
+        params.flags = inputFlags()
+        manager.updateViewLayout(view, params)
+    }
+
+    private fun inputFlags(): Int {
+        val base = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        return base or if (focusable) WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+            else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+    }
 
     fun layout(width: WindowDimension, height: WindowDimension, margins: WindowMargins,
         location: WindowLocation, transparency: Double, close: () -> Unit) {
@@ -56,6 +74,7 @@ internal class OverlayWindow(private val context: Context, private val manager: 
     fun attach(transparency: Double, close: () -> Unit) {
         if (transparency < 100) addBackdrop(close)
         manager.addView(view, params(1, 1)); attached = true
+        input.attach()
     }
 
     private fun addBackdrop(close: () -> Unit) {
@@ -69,6 +88,7 @@ internal class OverlayWindow(private val context: Context, private val manager: 
         private set
 
     fun background(enabled: Boolean) {
+        if (enabled) input.release()
         hidden = enabled
         val visibility = if (enabled) View.GONE else View.VISIBLE
         view.visibility = visibility
@@ -78,6 +98,7 @@ internal class OverlayWindow(private val context: Context, private val manager: 
     fun configurationChanged() { relayout?.invoke() }
     fun close() {
         relayout = null
+        input.detach()
         if (attached) { runCatching { manager.removeViewImmediate(view) }; attached = false }
         backdrop?.let { runCatching { manager.removeViewImmediate(it) } }; backdrop = null
         view.disposeComposition()
@@ -85,7 +106,7 @@ internal class OverlayWindow(private val context: Context, private val manager: 
 
     private fun params(width: Int, height: Int) = WindowManager.LayoutParams(width, height,
         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        inputFlags(),
         PixelFormat.TRANSLUCENT).apply {
         gravity = Gravity.TOP or Gravity.LEFT
         softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE

@@ -306,9 +306,16 @@ fun RuntimeWindow(project: Project, repository: ProjectRepository, onLog: (Strin
     }
     if (hidden) return
     RuntimeWindowHost(project.backdropTransparency, dismissTopmost, closeFromClick) {
-        if (overlay != null) SideEffect {
-            runCatching { overlay.layout(runtimeWidth, runtimeHeight, runtimeMargins, runtimeLocation, project.backdropTransparency, closeFromClick) }
-                .onFailure { onError(it.message ?: "无法显示悬浮窗口"); onClose() }
+        if (overlay != null) {
+            // 系统悬浮窗由 WindowManager 决定大小。组合时读取状态，避免只在副作用中读取而漏掉更新。
+            val width = runtimeWidth
+            val height = runtimeHeight
+            val margins = runtimeMargins
+            val location = runtimeLocation
+            SideEffect {
+                runCatching { overlay.layout(width, height, margins, location, project.backdropTransparency, closeFromClick) }
+                    .onFailure { onError(it.message ?: "无法显示悬浮窗口"); onClose() }
+            }
         }
         BoxWithConstraints(Modifier.fillMaxSize().then(if (overlay == null) Modifier.safeDrawingPadding() else Modifier)) {
             val margins = (if (overlay == null) runtimeMargins else io.todu.sview.data.WindowMargins()).resolve(maxWidth.value.toDouble(), maxHeight.value.toDouble(), density)
@@ -347,12 +354,14 @@ fun RuntimeWindow(project: Project, repository: ProjectRepository, onLog: (Strin
                     // 首帧遮盖与窗口底色一致，手表加载时不闪白。
                     coverUntilFirstPaint(nativeBackground)
                     setSession(activeSession)
+                    overlay?.input?.bind(this, activeSession)
                     if (resumeDocument) {
                         resumeDocument = false
                         activeSession.setActive(true)
                         activeSession.setFocused(true)
                     } else server?.let { activeSession.loadUri(it.uri) }
                 } }, onRelease = { view ->
+                    overlay?.input?.unbind(view)
                     if (hidden) {
                         view.releaseSession()
                         activeSession.setActive(true)

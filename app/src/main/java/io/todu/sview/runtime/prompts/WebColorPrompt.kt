@@ -63,7 +63,7 @@ internal fun ColorContent(request: WebPromptRequest, prompt: ColorPrompt) {
         } }
         item { TextButton(onClick = { precise = !precise }) { Text(if (precise) "收起调整" else "精确调整") } }
         if (precise) {
-            item { AppTextField(hex, { hex = it }, label = { Text("颜色值 #RRGGBB") }, singleLine = true,
+            item { AppTextField(hex, { hex = it }, modifier = promptInputModifier(), label = { Text("颜色值 #RRGGBB") }, singleLine = true,
                 containerColor = MaterialTheme.colorScheme.surfaceVariant, textColor = MaterialTheme.colorScheme.onSurface,
                 outlineColor = MaterialTheme.colorScheme.surfaceVariant) }
             items(3) { channel ->

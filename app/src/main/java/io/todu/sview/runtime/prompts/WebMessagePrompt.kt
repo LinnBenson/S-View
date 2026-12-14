@@ -53,7 +53,7 @@ internal fun MessageContent(request: WebPromptRequest, prompt: BasePrompt) {
                 modifier = Modifier.semantics { paneTitle = title }, text = {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         if (message.isNotEmpty()) Text(message)
-                        if (prompt is TextPrompt) AppTextField(text, { text = it }, singleLine = true)
+                        if (prompt is TextPrompt) AppTextField(text, { text = it }, modifier = promptInputModifier(), singleLine = true)
                     }
                 }, dismissButton = if (prompt is AlertPrompt) null else {
                     { DialogAction("取消", request::cancel) }
