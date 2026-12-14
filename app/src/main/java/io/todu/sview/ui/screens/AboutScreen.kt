@@ -1,5 +1,6 @@
 package io.todu.sview.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -13,11 +14,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.todu.sview.BuildConfig
+import io.todu.sview.R
 import io.todu.sview.ui.components.*
 
 /** 独立关于页；折叠屏展开后将品牌区与项目信息并排展示。 */
@@ -40,8 +43,6 @@ fun AboutScreen(onBack: () -> Unit) {
                     Spacer(Modifier.height(28.dp))
                     AboutDetails(Modifier.widthIn(max = 560.dp).fillMaxWidth())
                 }
-                Text("io.todu.sview", color = Muted, fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 32.dp, bottom = 16.dp))
             }
         }
     }
@@ -81,6 +82,24 @@ private fun AboutDetails(modifier: Modifier) {
             HorizontalDivider(Modifier.padding(vertical = 16.dp), color = Line)
             AboutCredit("Lucide", "ISC License")
         }
+        OpenSourceSupport()
+    }
+}
+
+/** 署名跟随详情栏，在折叠屏展开时也与上方卡片等宽。 */
+@Composable
+private fun OpenSourceSupport() {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .background(Panel, RoundedCornerShape(20.dp))
+            .heightIn(min = 68.dp)
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(painterResource(R.drawable.todu_logo), contentDescription = "Todu.io")
+        Spacer(Modifier.width(1.dp).height(16.dp).background(Line))
+        Text("开源支持", fontSize = 13.sp, color = Muted)
     }
 }
 

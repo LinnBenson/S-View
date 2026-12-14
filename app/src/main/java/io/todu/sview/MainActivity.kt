@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import io.todu.sview.data.*
 import io.todu.sview.runtime.RuntimeWindow
+import io.todu.sview.runtime.overlay.OverlayService
 import io.todu.sview.ui.components.*
 import io.todu.sview.ui.screens.*
 import io.todu.sview.ui.theme.SViewTheme
@@ -97,7 +98,7 @@ open class MainActivity : ComponentActivity() {
             model.closeWatchConnection()
             model.lanEditor.stop()
             model.stopFtpEditor()
-            stopService(android.content.Intent(this, io.todu.sview.runtime.overlay.OverlayService::class.java))
+            stopService(android.content.Intent(this, OverlayService::class.java))
             if (!watchExitReady) model.flush()
         }
         super.onDestroy()
@@ -167,10 +168,18 @@ open class MainActivity : ComponentActivity() {
                 }
             }
         }
+        // 小部件回退请求直接走上方的应用内分支，避免权限变化时反复启动服务。
+        fun tryTransparentOverlay(project: Project): Boolean =
+            project.backdropTransparency == 100.0 && OverlayService.tryStart(this@MainActivity, project.id)
+
         // 两个运行入口共用触感反馈，点击时立即响应，不等待文件准备完成。
         fun runProject(id: String?) {
             if (id == null) return
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (model.watchSyncBusy || model.appExiting || model.clearingCache) return
+            // 服务会等待编辑器保存并准备运行环境，不能在这里重复提交准备任务。
+            val target = model.projects.find { it.id == id } ?: return
+            if (tryTransparentOverlay(target)) return
             model.prepareRun(id) { project -> runScope.launch {
                 runLock.lock()
                 try { stopRun(); showRun(project) } finally { runLock.unlock() }
@@ -181,11 +190,13 @@ open class MainActivity : ComponentActivity() {
                 check(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) { "请保持手机应用在前台" }
                 runLock.lock()
                 try {
-                    io.todu.sview.runtime.RuntimeAppExit.finishBackgroundRuns()
                     stopRun()
                     check(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) { "请保持手机应用在前台" }
                     check(model.lanEditor.running) { "服务已停止" }
-                    showRun(project)
+                    if (!tryTransparentOverlay(project)) {
+                        io.todu.sview.runtime.RuntimeAppExit.finishBackgroundRuns()
+                        showRun(project)
+                    }
                 } finally { runLock.unlock() }
             }
             onDispose { model.remoteRun = null }

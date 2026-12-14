@@ -22,8 +22,20 @@ import io.todu.sview.runtime.RuntimeWindow
 import io.todu.sview.ui.theme.SViewTheme
 import kotlinx.coroutines.*
 
-/** 用户从快捷方式启动的可见悬浮运行；关闭最后一个窗口即结束前台服务。 */
+/** 手机工作区与桌面小部件共用悬浮运行服务；关闭最后一个窗口即结束前台服务。 */
 class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
+    companion object {
+        /** 每次启动都检查授权，系统拒绝启动服务时由调用方改用应用内窗口。 */
+        fun tryStart(context: Context, projectId: String): Boolean = try {
+            Settings.canDrawOverlays(context) && context.startForegroundService(
+                Intent(context, OverlayService::class.java).putExtra("projectId", projectId)
+            ) != null
+        } catch (error: RuntimeException) {
+            android.util.Log.w("OverlayService", "无法启动悬浮服务，改用应用内窗口", error)
+            false
+        }
+    }
+
     private val registry = LifecycleRegistry(this)
     override val lifecycle: Lifecycle get() = registry
     private val saved = SavedStateRegistryController.create(this)
