@@ -36,6 +36,13 @@ class SystemApiBridge(uiContext: Context, private val project: Project, private 
                 health.read()
             }
             is SystemApiRequest.Location -> location.read(request.timeout)
+            is SystemApiRequest.ScanMedia -> {
+                require(request.path.startsWith("device:/") && !request.path.endsWith('/')) { "请指定 device:/ 文件路径" }
+                val file = filePaths.resolve(request.path).file
+                require(file.isFile && file.canRead()) { "文件不存在或无法读取" }
+                io.todu.sview.storage.MediaIndex(context).scan(file)
+                JSONObject.NULL
+            }
             is SystemApiRequest.OpenFile -> openFile(request.path)
             is SystemApiRequest.ScanWifi -> wifiScan.read(request.timeout)
             is SystemApiRequest.ScanBluetooth -> bluetoothScan.read(request.timeout)
@@ -109,7 +116,7 @@ class SystemApiBridge(uiContext: Context, private val project: Project, private 
             SystemApiRequest.HealthInfo -> error("健康数据必须异步读取")
             SystemApiRequest.BatteryInfo -> states.battery()
             is SystemApiRequest.ScanWifi, is SystemApiRequest.ScanBluetooth -> error("扫描必须异步执行")
-            is SystemApiRequest.OpenFile -> error("文件应在工作线程准备")
+            is SystemApiRequest.ScanMedia, is SystemApiRequest.OpenFile -> error("文件应在工作线程准备")
             is SystemApiRequest.Location -> error("定位必须异步执行")
         }
     }

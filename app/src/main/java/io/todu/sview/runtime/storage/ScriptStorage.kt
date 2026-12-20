@@ -21,6 +21,7 @@ internal class ScriptStorage(
     projectRoot: File,
     deviceRoot: () -> File,
     private val temporaryStore: io.todu.sview.storage.TemporaryFiles,
+    private val mediaIndex: io.todu.sview.storage.MediaIndex,
     private val readChunkSize: Int = 65536,
     private val changeProject: (String, () -> Unit) -> Unit
 ) : Closeable {
@@ -75,7 +76,9 @@ internal class ScriptStorage(
                 if (active) temporaryFiles.add(file) else temporaryFiles.remove(file)
             } }).execute(source, destination, overwrite, {
                 require(paths.resolve(source.path).file == source.file && paths.resolve(destination.path).file == destination.file) { "文件路径已变化" }
-            }, { action -> synchronized(lock) { mutate(destination, action) } })
+            }, { action -> synchronized(lock) { mutate(destination, action) } }).also {
+                if (destination.device) mediaIndex.changed(destination.file, destination.file.isDirectory)
+            }
         } finally {
             synchronized(lock) { busy.remove(source.file); busy.remove(destination.file) }
         }
@@ -106,11 +109,13 @@ internal class ScriptStorage(
                 if (!file.exists()) return false
                 require(file.isFile) { "目标不是文件" }
                 mutate(entry) { Files.delete(file.toPath()) }
+                if (entry.device) mediaIndex.changed(file)
             }
             "deleteDirectory" -> {
                 if (!file.exists()) return false
                 require(file.isDirectory) { "目标不是目录" }
                 mutate(entry) { deleteTree(file) }
+                if (entry.device) mediaIndex.changed(file, directory = true)
             }
             else -> error("未知文件操作")
         }
@@ -202,6 +207,7 @@ internal class ScriptStorage(
             mutate(current) {
                 Files.move(write.temporary.toPath(), current.file.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
+            if (current.device) mediaIndex.changed(current.file)
             return JSONObject().put("path", current.path).put("size", write.size)
         } finally { cancel(id) }
     }

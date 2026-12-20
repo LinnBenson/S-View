@@ -44,7 +44,7 @@ class ProjectServer(private val repository: ProjectRepository, private val proje
     private val running = AtomicBoolean(true)
     private val sockets = java.util.concurrent.ConcurrentHashMap.newKeySet<Socket>()
     private val storage = lazy { io.todu.sview.runtime.storage.StorageRoutes(io.todu.sview.runtime.storage.ScriptStorage(
-        repository.root(project.id), repository::deviceStorageRoot, repository.temporaryFiles, repository.transferChunkSize
+        repository.root(project.id), repository::deviceStorageRoot, repository.temporaryFiles, repository.mediaIndex, repository.transferChunkSize
     ) { path, action -> repository.changeSource(project.id, path, action) }) }
     private val network = lazy { NetworkRoutes(NativeNetwork(repository, project.id)) }
     val events = WindowEvents { sockets.remove(it) }
@@ -233,7 +233,7 @@ class ProjectServer(private val repository: ProjectRepository, private val proje
     private fun apiExecutor(method: String): ThreadPoolExecutor = when (method) {
         "interaction.close", "interaction.closeThis", "network.hotspot.close", "network.localServer.close", "network.server.close",
         "system.nfc.close", "system.cancelVibration", "network.scanPorts.close" -> controlWorkers
-        "system.getLocation", "system.scanWifi", "system.scanBluetooth", "system.getHealthInfo", "system.open",
+        "system.getLocation", "system.scanWifi", "system.scanBluetooth", "system.getHealthInfo", "system.open", "system.scanMedia",
         "network.scanPorts.next", "network.hotspot", "interaction.preview", "resource.openDevice", "script.log" -> slowApiWorkers
         else -> apiWorkers
     }

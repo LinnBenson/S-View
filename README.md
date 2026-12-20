@@ -77,6 +77,8 @@ document.querySelector('#count').addEventListener('click', (event) => {
 
 脚本可用 `await sview.storage.play('/sounds/done.mp3')` 播放项目音频，也可传入 `device:/Music/bell.mp3` 播放已授权的设备文件。需要循环时传入 `{ loop: true }`，保存返回的句柄即可暂停、恢复或停止播放。窗口关闭时自动停止。
 
+下载、保存或复制到共享存储的常见图片、视频和音频会自动提交媒体扫描。已有文件可用 `await sview.system.scanMedia('device:/Pictures/photo.jpg')` 补扫。需要设备存储权限，仅支持单个可读文件。请求提交后相册可能稍晚刷新，含 `.nomedia` 的目录可能被系统忽略。
+
 用外部应用查看文件时，可调用 `await sview.system.open('/docs/说明.pdf')`，也支持 `device:/Movies/demo.mp4` 等设备文件。APK 同样使用 `open()`，由系统安装器确认。
 
 项目全局变量支持文本、数字、布尔值、数组和对象；数组与对象使用 JSON 编辑。这些变量属于项目配置，与浏览器的 `localStorage`、应用共享数据库是不同的数据。

@@ -39,6 +39,7 @@ object ScriptApi {
                 },
                 notify(title, message) { return call('system.notify', { title, message }); },
                 vibrate(duration = 50) { return call('system.vibrate', { duration }); },
+                async scanMedia(path) { await call('system.scanMedia', { path }); },
                 async open(path) { await call('system.open', { path }); },
                 async openApp(packageName) { await call('system.openApp', { packageName }); },
                 async openLink(url) { await call('system.openLink', { url }); },

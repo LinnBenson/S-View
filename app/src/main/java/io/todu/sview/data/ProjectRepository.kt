@@ -58,6 +58,8 @@ data class ResourceFile(val path: String, val directory: Boolean, val global: Bo
 
 /** 所有读写由 ViewModel 的 IO 队列调度，界面不直接扫描磁盘。 */
 class ProjectRepository(private val context: Context) {
+    internal val mediaIndex by lazy { io.todu.sview.storage.MediaIndex(context) }
+
     /** 下载到设备前统一检查系统存储授权。 */
     fun deviceStorageRoot(): File = io.todu.sview.storage.DeviceStorage.root(context)
 

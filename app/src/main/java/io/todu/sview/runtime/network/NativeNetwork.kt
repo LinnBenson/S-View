@@ -62,7 +62,7 @@ class NativeNetwork(private val repository: ProjectRepository, private val proje
         val responseType = config.optString("responseType", "auto")
         require(responseType in setOf("auto", "json", "text", "blob", "arrayBuffer", "stream")) { "响应格式无效" }
         val task = NetworkTask(UUID.randomUUID().toString(), size, target, staging, repository.temporaryFiles,
-            repository.transferChunkSize, coalesceResponse = responseType != "stream")
+            repository.mediaIndex, repository.transferChunkSize, coalesceResponse = responseType != "stream")
         val builder = Request.Builder().url(url)
         val headers = config.optJSONObject("headers") ?: JSONObject()
         headers.keys().forEach { name ->

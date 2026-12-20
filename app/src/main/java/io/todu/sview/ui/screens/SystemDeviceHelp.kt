@@ -3,6 +3,16 @@ package io.todu.sview.ui.screens
 /** 设备能力的参数和示例与原生接口保持一致。 */
 internal val deviceInterfaceHelp = listOf(
     InterfaceHelpEntry(
+        name = "sview.system.scanMedia",
+        brief = "扫描媒体文件",
+        summary = "通知系统更新单个文件的媒体索引。下载、保存或复制到共享存储的常见图片、视频和音频会自动提交扫描。",
+        parameters = listOf(InterfaceParameter("path", "string", true, "已授权的 device:/ 文件路径，最长 4096 个字符。不支持目录或项目文件。")),
+        resultType = "Promise<void>", result = "已提交扫描请求。相册可能稍后才刷新。",
+        failure = "路径无效、文件不可读、缺少设备存储权限或提交失败时 Promise 拒绝。",
+        example = "await sview.system.scanMedia('device:/Pictures/photo.jpg');",
+        note = "系统可能忽略隐藏目录或含 .nomedia 的目录。"
+    ),
+    InterfaceHelpEntry(
         name = "sview.system.open",
         brief = "用系统应用打开文件",
         summary = "按文件类型打开默认应用，有多个处理应用且未设置默认项时由系统让用户选择。APK 交给安装器确认。",

@@ -13,8 +13,8 @@ android {
         applicationId = "io.todu.sview"
         minSdk = 26
         targetSdk = 36
-        versionCode = 189
-        versionName = "1.7.14"
+        versionCode = 191
+        versionName = "1.7.16"
 
     }
 

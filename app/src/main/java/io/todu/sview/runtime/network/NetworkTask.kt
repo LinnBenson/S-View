@@ -19,6 +19,7 @@ internal class NetworkTask(
     val destination: DownloadDestination?,
     private val staging: File,
     private val temporaryStore: io.todu.sview.storage.TemporaryFiles,
+    private val mediaIndex: io.todu.sview.storage.MediaIndex,
     private val chunkSize: Int = 65536,
     private val coalesceResponse: Boolean = false
 ) : Closeable {
@@ -67,6 +68,7 @@ internal class NetworkTask(
                 temporaryStore.release(temporary!!)
                 temporary = null
             }
+            if (destination.device) mediaIndex.changed(target)
         }
         result = JSONObject().put("size", received)
         if (downloadingFile) progress.publish(received, complete = true) else download.end()

@@ -8,6 +8,7 @@ sealed interface SystemApiRequest {
     data class Toast(val message: String, val duration: String) : SystemApiRequest
     data class Notify(val title: String, val message: String) : SystemApiRequest
     data class Vibrate(val duration: Long) : SystemApiRequest
+    data class ScanMedia(val path: String) : SystemApiRequest
     data class OpenFile(val path: String) : SystemApiRequest
     data class OpenApp(val packageName: String) : SystemApiRequest
     data class OpenLink(val url: String) : SystemApiRequest
@@ -40,6 +41,7 @@ sealed interface SystemApiRequest {
                 }
                 "system.notify" -> Notify(text(args, "title", 120), text(args, "message", 2000))
                 "system.vibrate" -> Vibrate(integer(args, "duration", 50, 1, 10000))
+                "system.scanMedia" -> ScanMedia(text(args, "path", 4096))
                 "system.open" -> OpenFile(text(args, "path", 4096))
                 "system.openApp" -> OpenApp(text(args, "packageName", 255).also {
                     require(packagePattern.matches(it)) { "请输入有效的应用包名" }
